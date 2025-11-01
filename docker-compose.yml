@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: wa-gateway-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${DB_NAME:-whatsapp_gateway}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - wa-gateway-network
+
+  backend:
+    build: ./backend
+    container_name: wa-gateway-backend
+    restart: unless-stopped
+    ports:
+      - "3112:3112"
+    environment:
+      PORT: 3112
+      API_KEY: ${API_KEY:-your-secret-api-key}
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-rootpassword}
+      DB_NAME: ${DB_NAME:-whatsapp_gateway}
+      HTTPS_ENABLED: false
+    volumes:
+      - ./backend/sessions:/app/sessions
+      - ./backend/.env:/app/.env
+    depends_on:
+      - mysql
+    networks:
+      - wa-gateway-network
+
+  frontend:
+    build: ./frontend
+    container_name: wa-gateway-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    networks:
+      - wa-gateway-network
+
+volumes:
+  mysql_data:
+
+networks:
+  wa-gateway-network:
+    driver: bridge

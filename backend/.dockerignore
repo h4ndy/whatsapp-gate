@@ -1,0 +1,7 @@
+node_modules
+sessions
+*.log
+.env
+cert.pem
+key.pem
+csr.pem
